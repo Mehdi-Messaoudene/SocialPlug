@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum Platform {
+  INSTAGRAM
+  FACEBOOK
+  WHATSAPP
+  TIKTOK
+  YOUTUBE
+  LINKEDIN
+  THREADS
+  BLUESKY
+  TELEGRAM
+}
+enum AccountStatus {
+  CONNECTED
+  EXPIRED
+  DISCONNECTED
+}
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  PARTIAL
+  FAILED
+  MISSED
+  UPLOADED
+}
+model Profile {
+  id        String @id @default(cuid())
+  name      String
+  color     String @default("#0866ff")
+  isDefault Boolean @default(false)
+  accounts  Account[]
+  posts     Post[]
+  createdAt DateTime @default(now())
+}
+model Account {
+  id              String @id @default(cuid())
+  profileId       String
+  profile         Profile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  platform        Platform
+  externalId      String
+  username        String
+  status          AccountStatus @default(DISCONNECTED)
+  tokenEnc        String?
+  refreshTokenEnc String?
+  tokenExpiresAt  DateTime?
+  scopes          String[]
+  meta            Json @default("{}")
+  targets         PostTarget[]
+  createdAt       DateTime @default(now())
+  externalPosts   ExternalPost[]
+  contacts        Contact[]
+  conversations   Conversation[]
+  engagements     Engagement[]
+  automations     CommentAutomation[]
+  welcomeRules    WelcomeRule[]
+  broadcasts      Broadcast[]
+  sequences       Sequence[]
+  followers       FollowerSnapshot[]
+  ads             AdEntity[]
+  @@unique([platform, externalId])
+}
+model Media {
+  id          String @id @default(cuid())
+  storagePath String?
+  publicUrl   String?
+  localPath   String
+  mime        String
+  size        BigInt
+  width       Int?
+  height      Int?
+  duration    Float?
+  archivedAt  DateTime?
+  posts       PostMedia[]
+  createdAt   DateTime @default(now())
+}
+model Post {
+  id           String @id @default(cuid())
+  profileId    String
+  profile      Profile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  text         String
+  status       PostStatus @default(DRAFT)
+  scheduledFor DateTime?
+  timezone     String @default("Africa/Algiers")
+  targets      PostTarget[]
+  media        PostMedia[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  approvedAt   DateTime?
+  revision     Int @default(0)
+  delayNotifiedAt DateTime?
+  @@index([status, scheduledFor])
+}
+model PostMedia {
+  postId  String
+  mediaId String
+  order   Int @default(0)
+  post    Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media   Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  @@id([postId, mediaId])
+}
+model PostTarget {
+  id              String @id @default(cuid())
+  postId          String
+  accountId       String
+  post            Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account         Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  platformOptions Json @default("{}")
+  status          PostStatus @default(DRAFT)
+  externalPostId  String?
+  liveUrl         String?
+  error           String?
+  attempts        Int @default(0)
+  publishedAt     DateTime?
+  startedAt       DateTime?
+  @@unique([postId, accountId])
+  @@index([status])
+}
+model PollingConfig {
+  id              String @id @default(cuid())
+  platform        Platform
+  task            String
+  intervalMinutes Int
+  enabled         Boolean @default(false)
+  lastSyncAt      DateTime?
+  nextSyncAt      DateTime?
+  @@unique([platform, task])
+}
+model Setting {
+  key   String @id
+  value Json
+}
+model Session {
+  id        String @id @default(cuid())
+  tokenHash String @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+model LoginGuard {
+  id          String @id
+  failures    Int @default(0)
+  lockedUntil DateTime?
+}
+model WorkerHeartbeat {
+  id     String @id
+  seenAt DateTime @default(now())
+}
+model Notification {
+  id        String @id @default(cuid())
+  kind      String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+}
+model ExternalPost {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId String
+  permalink String?
+  type String
+  publishedAt DateTime
+  caption String @default("")
+  frozen Boolean @default(false)
+  metrics MetricSnapshot[]
+  engagements Engagement[]
+  @@unique([accountId, externalId])
+  @@index([accountId, publishedAt])
+}
+model MetricSnapshot {
+  id String @id @default(cuid())
+  externalPostId String
+  post ExternalPost @relation(fields: [externalPostId], references: [id], onDelete: Cascade)
+  takenAt DateTime @default(now())
+  views Int?
+  reach Int?
+  likes Int?
+  comments Int?
+  shares Int?
+  saves Int?
+  clicks Int?
+  @@index([externalPostId, takenAt])
+}
+model FollowerSnapshot {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  takenAt DateTime @default(now())
+  followers Int
+  @@index([accountId, takenAt])
+}
+model Contact {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  platformUserId String
+  name String
+  handle String?
+  phone String?
+  tags String[]
+  conversations Conversation[]
+  recipients BroadcastRecipient[]
+  enrollments Enrollment[]
+  @@unique([accountId, platformUserId])
+}
+model Conversation {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contactId String
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  externalId String
+  lastMessageAt DateTime @default(now())
+  unread Int @default(0)
+  windowExpiresAt DateTime?
+  welcomedAt DateTime?
+  messages Message[]
+  @@unique([accountId, externalId])
+  @@index([accountId, lastMessageAt])
+}
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  externalId String
+  direction String
+  text String
+  attachments Json @default("[]")
+  deliveryStatus String @default("RECEIVED")
+  sentAt DateTime @default(now())
+  @@unique([conversationId, externalId])
+  @@index([conversationId, sentAt])
+}
+model Engagement {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalPostId String?
+  post ExternalPost? @relation(fields: [externalPostId], references: [id], onDelete: SetNull)
+  externalId String
+  parentExternalId String?
+  kind String @default("COMMENT")
+  authorHandle String
+  authorId String?
+  text String
+  createdAt DateTime @default(now())
+  handled Boolean @default(false)
+  hidden Boolean @default(false)
+  runs AutomationRun[]
+  @@unique([accountId, externalId])
+  @@index([accountId, handled, createdAt])
+}
+model CommentAutomation {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  postScope String?
+  keywords String[]
+  dmMessage String
+  buttonUrl String?
+  publicReply String?
+  followUp String?
+  sequenceId String?
+  status String @default("PAUSED")
+  approvedAt DateTime?
+  runs AutomationRun[]
+  @@index([accountId, status])
+}
+model AutomationRun {
+  id String @id @default(cuid())
+  automationId String
+  automation CommentAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  engagementId String
+  engagement Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  result String
+  error String?
+  at DateTime @default(now())
+  @@unique([automationId, engagementId])
+}
+model WelcomeRule {
+  id String @id @default(cuid())
+  accountId String @unique
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  message String
+  qualifyingQuestion String?
+  status String @default("PAUSED")
+  approvedAt DateTime?
+}
+model Broadcast {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  audienceFilter Json
+  message String
+  template Json?
+  scheduledFor DateTime?
+  nextSendAt DateTime?
+  status String @default("DRAFT")
+  approvedAt DateTime?
+  recipients BroadcastRecipient[]
+  createdAt DateTime @default(now())
+  @@index([status, scheduledFor])
+}
+model BroadcastRecipient {
+  id String @id @default(cuid())
+  broadcastId String
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  contactId String
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  error String?
+  sentAt DateTime?
+  @@unique([broadcastId, contactId])
+}
+model Sequence {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name String
+  trigger String
+  status String @default("PAUSED")
+  approvedAt DateTime?
+  steps SequenceStep[]
+  enrollments Enrollment[]
+}
+model SequenceStep {
+  id String @id @default(cuid())
+  sequenceId String
+  sequence Sequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  order Int
+  delayMinutes Int
+  message String
+  template Json?
+  @@unique([sequenceId, order])
+}
+model Enrollment {
+  id String @id @default(cuid())
+  sequenceId String
+  sequence Sequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  contactId String
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  currentStep Int @default(0)
+  nextRunAt DateTime
+  status String @default("ACTIVE")
+  startedAt DateTime @default(now())
+  @@unique([sequenceId, contactId])
+  @@index([status, nextRunAt])
+}
+model AdEntity {
+  id String @id @default(cuid())
+  accountId String
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  type String
+  externalId String
+  name String
+  status String
+  lastInsights Json @default("{}")
+  updatedAt DateTime @updatedAt
+  @@unique([accountId, externalId])
+}
+model InboundEvent {
+  id String @id @default(cuid())
+  dedupKey String @unique
+  source String
+  payload Json
+  receivedAt DateTime @default(now())
+  processedAt DateTime?
+  error String?
+  attempts Int @default(0)
+  @@index([processedAt, receivedAt])
+}
+model OAuthState {
+  id String @id
+  platform Platform
+  profileId String
+  verifierEnc String?
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+model ActionApproval {
+  id String @id @default(cuid())
+  operation String
+  payload Json
+  digest String
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}

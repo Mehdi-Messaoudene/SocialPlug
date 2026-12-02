@@ -1,0 +1,8 @@
+node_modules
+packages/db/generated
+**/dist
+**/.next
+.pgdata
+.local
+Docs/architecture-socialplug-perso.md
+pnpm-lock.yaml

@@ -1,0 +1,26 @@
+node_modules/
+.next/
+dist/
+.env
+.env.*
+!.env.example
+.pgdata/
+.local/
+packages/db/generated/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Private working notes (kept on the owner's PC only)
+AGENTS.md
+CLAUDE.md
+.mcp.json
+rapport_changes_*.xlsx
+Docs/ETAT-PROJET.md
+Docs/IMPORT-CALENDRIER.md
+Docs/REUTILISATION.md
+Docs/HTTPS-LOCAL.md
+Docs/VALIDATION*.md
+Docs/REVUE-CORRECTIONS-*.md
+scripts/__pycache__/

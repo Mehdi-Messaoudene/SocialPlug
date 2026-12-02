@@ -1,0 +1,5 @@
+{
+  "name": "@socialplug/worker", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": { "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js" },
+  "dependencies": { "@socialplug/core": "workspace:*", "@socialplug/db": "workspace:*", "@socialplug/shared": "workspace:*" }
+}

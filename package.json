@@ -1,0 +1,55 @@
+{
+  "name": "socialplug",
+  "version": "0.2.0",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "editorial:import": "tsx --env-file=.env scripts/import-editorial.mts",
+    "dev": "pnpm --filter @socialplug/web dev",
+    "build": "pnpm --filter @socialplug/web build && pnpm --filter @socialplug/worker build && pnpm --filter @socialplug/mcp build && pnpm --filter @socialplug/relay build",
+    "start": "pnpm --filter @socialplug/web start",
+    "worker": "tsx --env-file=.env apps/worker/src/index.ts",
+    "typecheck": "tsc --noEmit && pnpm --filter @socialplug/web typecheck",
+    "test:prepare": "node scripts/prepare-tests.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx --env-file=.env packages/db/src/seed.ts",
+    "db:local": "node scripts/local-db.mjs",
+    "setup:local": "node scripts/setup.mjs",
+    "password": "tsx --env-file=.env scripts/password.ts",
+    "backup": "tsx --env-file=.env scripts/run-backup.ts",
+    "mcp:check": "node scripts/check-mcp.mjs",
+    "format": "prettier --write apps packages tests scripts --ignore-unknown"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.26.0",
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "@supabase/supabase-js": "2.99.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.3",
+    "node-notifier": "10.0.1",
+    "pg": "^8.16.3",
+    "pg-boss": "^12.38.0",
+    "sharp": "0.35.5",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.9.2",
+    "@types/node-notifier": "8.0.5",
+    "@types/pg": "^8.15.6",
+    "esbuild": "^0.28.2",
+    "pm2": "6.0.13",
+    "prettier": "3.6.2",
+    "prisma": "7.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

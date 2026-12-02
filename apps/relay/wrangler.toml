@@ -1,0 +1,5 @@
+name = "socialplug-relay"
+main = "src/index.ts"
+compatibility_date = "2026-10-15"
+# Secrets uniquement via wrangler secret put (aucun déploiement automatique).
+# META_APP_SECRET, META_VERIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY.
